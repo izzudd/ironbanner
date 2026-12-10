@@ -1,0 +1,66 @@
+// IRONBANNER — War Camp upgrades (SPEC §5.2).
+// Five upgrades, five levels each. Costs: 250, 500, 900, 1400, 2100 Gold.
+// `effects` repeats the per-level multiplier: the engine applies it once per
+// purchased level, so a level-3 Weapon Mastery yields 1.12 * 1.12 * 1.12.
+[
+    (
+        id: "weapon_mastery",
+        name: "Weapon Mastery",
+        description: "+12% attack damage per level, for every unit you field.",
+        levels: [
+            (cost_gold: 250, effects: {"attack_mult": 1.12}),
+            (cost_gold: 500, effects: {"attack_mult": 1.12}),
+            (cost_gold: 900, effects: {"attack_mult": 1.12}),
+            (cost_gold: 1400, effects: {"attack_mult": 1.12}),
+            (cost_gold: 2100, effects: {"attack_mult": 1.12}),
+        ],
+    ),
+    (
+        id: "ironclad_armor",
+        name: "Ironclad Armor",
+        description: "+15% max HP and +0.5 armor rating per level.",
+        levels: [
+            (cost_gold: 250, effects: {"hp_mult": 1.15, "armor_add": 0.5}),
+            (cost_gold: 500, effects: {"hp_mult": 1.15, "armor_add": 0.5}),
+            (cost_gold: 900, effects: {"hp_mult": 1.15, "armor_add": 0.5}),
+            (cost_gold: 1400, effects: {"hp_mult": 1.15, "armor_add": 0.5}),
+            (cost_gold: 2100, effects: {"hp_mult": 1.15, "armor_add": 0.5}),
+        ],
+    ),
+    (
+        id: "forced_march",
+        name: "Forced March",
+        description: "+8% movement speed per level.",
+        levels: [
+            (cost_gold: 250, effects: {"speed_mult": 1.08}),
+            (cost_gold: 500, effects: {"speed_mult": 1.08}),
+            (cost_gold: 900, effects: {"speed_mult": 1.08}),
+            (cost_gold: 1400, effects: {"speed_mult": 1.08}),
+            (cost_gold: 2100, effects: {"speed_mult": 1.08}),
+        ],
+    ),
+    (
+        id: "drill_muster",
+        name: "Drill & Muster",
+        description: "-9% recruitment cooldown per level.",
+        levels: [
+            (cost_gold: 250, effects: {"cooldown_mult": 0.91}),
+            (cost_gold: 500, effects: {"cooldown_mult": 0.91}),
+            (cost_gold: 900, effects: {"cooldown_mult": 0.91}),
+            (cost_gold: 1400, effects: {"cooldown_mult": 0.91}),
+            (cost_gold: 2100, effects: {"cooldown_mult": 0.91}),
+        ],
+    ),
+    (
+        id: "warhorn_fury",
+        name: "Warhorn Fury",
+        description: "+18% Charge Meter generation per level.",
+        levels: [
+            (cost_gold: 250, effects: {"charge_gain_mult": 1.18}),
+            (cost_gold: 500, effects: {"charge_gain_mult": 1.18}),
+            (cost_gold: 900, effects: {"charge_gain_mult": 1.18}),
+            (cost_gold: 1400, effects: {"charge_gain_mult": 1.18}),
+            (cost_gold: 2100, effects: {"charge_gain_mult": 1.18}),
+        ],
+    ),
+]
