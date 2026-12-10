@@ -1,4 +1,4 @@
-# IRONBANNER: Call to War (`warlords.rs`)
+# IRONBANNER: Call to War
 
 A native Rust + `macroquad` lane-strategy reimagining of the classic Flash game ***Warlords: Call to Arms*** in an Illuminated Woodcut / Dark-Fantasy Storybook Ink style.
 
