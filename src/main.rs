@@ -2,7 +2,6 @@
 use std::path::Path;
 
 use ironbanner::app::App;
-use ironbanner::audio::AudioSystem;
 use ironbanner::data::GameData;
 use ironbanner::render::assets::AssetStore;
 use ironbanner::render::GameCamera;
@@ -30,8 +29,7 @@ async fn main() {
 
     ironbanner::render::text::init_fonts();
     let mut camera = GameCamera::new();
-    let assets = AssetStore::load_with_loading_screen(&mut camera).await;
-    let audio = AudioSystem::load().await;
+    let (assets, audio) = AssetStore::load_all_with_loading_screen(&mut camera).await;
     let mut app = App::new(data, assets, audio);
 
     loop {

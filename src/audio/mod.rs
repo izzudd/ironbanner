@@ -2,6 +2,8 @@
 
 use macroquad::audio::{load_sound, play_sound, PlaySoundParams, Sound};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
 use crate::data::GameSettings;
 use crate::sim::{SimEvent, TraitPulseKind};
@@ -17,6 +19,8 @@ const SFX_FILES: &[(&str, &str)] = &[
     ("ui_click", "assets/audio/ui_click.wav"),
 ];
 
+pub const SFX_COUNT: usize = SFX_FILES.len();
+
 pub struct AudioSystem {
     sounds: HashMap<&'static str, Sound>,
     pub muted: bool,
@@ -26,11 +30,16 @@ pub struct AudioSystem {
 
 impl AudioSystem {
     pub async fn load() -> Self {
+        Self::load_counted(Arc::new(AtomicUsize::new(0))).await
+    }
+
+    pub async fn load_counted(done: Arc<AtomicUsize>) -> Self {
         let mut sounds = HashMap::new();
         for &(key, path) in SFX_FILES {
             if let Ok(sound) = load_sound(path).await {
                 sounds.insert(key, sound);
             }
+            done.fetch_add(1, Ordering::Relaxed);
         }
         Self {
             sounds,

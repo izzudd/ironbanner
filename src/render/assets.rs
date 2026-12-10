@@ -6,6 +6,8 @@
 
 use macroquad::prelude::*;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use crate::data::faction::{UnitRole, WeaponKind};
 use crate::sim::{UnitAnimState, FIELD_Y_MAX, FIELD_Y_MIN, LANE_H, VIEW_H, VIEW_W};
@@ -50,39 +52,12 @@ impl AssetStore {
     /// Try to load every known PNG under `assets/`; missing files are simply
     /// absent from the map — callers fall back to procedural ink rendering.
     pub async fn load() -> Self {
-        Self::load_internal(None).await
-    }
-
-    /// Load assets while painting a parchment progress bar on screen (ideal for web).
-    pub async fn load_with_loading_screen(camera: &mut crate::render::GameCamera) -> Self {
-        Self::load_internal(Some(camera)).await
-    }
-
-    async fn load_internal(mut camera: Option<&mut crate::render::GameCamera>) -> Self {
         let mut textures = HashMap::new();
-        let active_files: Vec<(&str, &str)> = ASSET_FILES
-            .iter()
-            .copied()
-            .filter(|(k, _)| !(cfg!(target_arch = "wasm32") && k.starts_with("units:")))
-            .collect();
-        let total = active_files.len() + FACTION_IDS.len() * 6;
-        let mut done = 0usize;
-
-        if let Some(cam) = camera.as_deref_mut() {
-            draw_loading_frame(cam, done, total);
-            next_frame().await;
-        }
-
-        for (key, path) in active_files {
+        for (key, path) in ASSET_FILES {
             if let Ok(bytes) = load_file(path).await {
                 let texture = Texture2D::from_file_with_format(&bytes, Some(ImageFormat::Png));
                 texture.set_filter(FilterMode::Linear);
-                textures.insert(key.to_owned(), texture);
-            }
-            done += 1;
-            if let Some(cam) = camera.as_deref_mut() {
-                draw_loading_frame(cam, done, total);
-                next_frame().await;
+                textures.insert((*key).to_owned(), texture);
             }
         }
         let mut unit_sprites = HashMap::new();
@@ -102,13 +77,6 @@ impl AssetStore {
                         unit_sprites.insert((fac.to_owned(), slot), texture);
                     }
                 }
-                done += 1;
-                if let Some(cam) = camera.as_deref_mut() {
-                    if done % 3 == 0 || done == total {
-                        draw_loading_frame(cam, done, total);
-                        next_frame().await;
-                    }
-                }
             }
         }
         Self {
@@ -116,6 +84,120 @@ impl AssetStore {
             unit_sprites,
             unit_anims,
         }
+    }
+
+    /// Load all textures and audio concurrently while rendering a steady 60 FPS
+    /// loading bar every frame (prevents WebGL canvas blinking in browsers).
+    pub async fn load_all_with_loading_screen(
+        camera: &mut crate::render::GameCamera,
+    ) -> (Self, crate::audio::AudioSystem) {
+        enum LoadedAsset {
+            Named(&'static str, Option<Vec<u8>>),
+            UnitAnim(&'static str, usize, Vec<u8>),
+            UnitStatic(&'static str, usize, Vec<u8>),
+            UnitMissing,
+        }
+
+        let audio_done = Arc::new(AtomicUsize::new(0));
+        let audio_job = macroquad::experimental::coroutines::start_coroutine(
+            crate::audio::AudioSystem::load_counted(audio_done.clone()),
+        );
+
+        let queue: Arc<Mutex<Vec<LoadedAsset>>> = Arc::new(Mutex::new(Vec::new()));
+        let active_files: Vec<(&'static str, &'static str)> = ASSET_FILES
+            .iter()
+            .copied()
+            .filter(|(k, _)| !(cfg!(target_arch = "wasm32") && k.starts_with("units:")))
+            .collect();
+
+        let tex_total = active_files.len() + FACTION_IDS.len() * 6;
+        let total = tex_total + crate::audio::SFX_COUNT;
+
+        for (key, path) in active_files {
+            let q = queue.clone();
+            miniquad::fs::load_file(path, move |res| {
+                q.lock().unwrap().push(LoadedAsset::Named(key, res.ok()));
+            });
+        }
+
+        for &fac in FACTION_IDS {
+            for slot in 0..6 {
+                let q = queue.clone();
+                let anim_path = format!("assets/sprites/units/{fac}_{slot}_anim.png");
+                miniquad::fs::load_file(&anim_path, move |res| match res {
+                    Ok(bytes) => {
+                        q.lock()
+                            .unwrap()
+                            .push(LoadedAsset::UnitAnim(fac, slot, bytes));
+                    }
+                    Err(_) => {
+                        let q2 = q.clone();
+                        let static_path = format!("assets/sprites/units/{fac}_{slot}.png");
+                        miniquad::fs::load_file(&static_path, move |res2| {
+                            let item = match res2 {
+                                Ok(bytes) => LoadedAsset::UnitStatic(fac, slot, bytes),
+                                Err(_) => LoadedAsset::UnitMissing,
+                            };
+                            q2.lock().unwrap().push(item);
+                        });
+                    }
+                });
+            }
+        }
+
+        let mut textures = HashMap::new();
+        let mut unit_sprites = HashMap::new();
+        let mut unit_anims = HashMap::new();
+        let mut tex_done = 0usize;
+
+        while tex_done < tex_total || !audio_job.is_done() {
+            let mut batch = Vec::new();
+            {
+                let mut guard = queue.lock().unwrap();
+                let take_n = guard.len().min(2);
+                if take_n > 0 {
+                    batch.extend(guard.drain(..take_n));
+                }
+            }
+
+            for item in batch {
+                match item {
+                    LoadedAsset::Named(k, Some(bytes)) => {
+                        let texture = Texture2D::from_file_with_format(&bytes, Some(ImageFormat::Png));
+                        texture.set_filter(FilterMode::Linear);
+                        textures.insert(k.to_owned(), texture);
+                    }
+                    LoadedAsset::UnitAnim(fac, slot, bytes) => {
+                        let texture = Texture2D::from_file_with_format(&bytes, Some(ImageFormat::Png));
+                        texture.set_filter(FilterMode::Linear);
+                        unit_anims.insert((fac.to_owned(), slot), texture);
+                    }
+                    LoadedAsset::UnitStatic(fac, slot, bytes) => {
+                        let texture = Texture2D::from_file_with_format(&bytes, Some(ImageFormat::Png));
+                        texture.set_filter(FilterMode::Linear);
+                        unit_sprites.insert((fac.to_owned(), slot), texture);
+                    }
+                    LoadedAsset::Named(_, None) | LoadedAsset::UnitMissing => {}
+                }
+                tex_done += 1;
+            }
+
+            let done = tex_done + audio_done.load(Ordering::Relaxed);
+            draw_loading_frame(camera, done, total);
+            next_frame().await;
+        }
+
+        let audio = audio_job
+            .retrieve()
+            .unwrap_or_else(crate::audio::AudioSystem::empty_for_test);
+        (
+            Self {
+                textures,
+                unit_sprites,
+                unit_anims,
+            },
+            audio,
+        )
     }
 
     pub fn get(&self, key: &str) -> Option<&Texture2D> {
