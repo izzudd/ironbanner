@@ -2,6 +2,8 @@ pub mod campaign;
 pub mod faction;
 pub mod save;
 pub mod settings;
+#[cfg(target_arch = "wasm32")]
+pub mod web_storage;
 
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -44,6 +46,19 @@ impl GameData {
         let factions: Vec<FactionDef> = read_ron(&dir.join("factions.ron"))?;
         let upgrades: Vec<UpgradeDef> = read_ron(&dir.join("upgrades.ron"))?;
         let campaign: CampaignGraph = read_ron(&dir.join("campaign.ron"))?;
+        let data = Self { factions, upgrades, campaign };
+        data.validate()?;
+        Ok(data)
+    }
+
+    /// Parse the three RON data files embedded directly in the binary (for WASM).
+    pub fn load_embedded() -> Result<Self, String> {
+        let factions: Vec<FactionDef> = ron::from_str(include_str!("../../assets/data/factions.ron"))
+            .map_err(|e| format!("cannot parse embedded factions.ron: {e}"))?;
+        let upgrades: Vec<UpgradeDef> = ron::from_str(include_str!("../../assets/data/upgrades.ron"))
+            .map_err(|e| format!("cannot parse embedded upgrades.ron: {e}"))?;
+        let campaign: CampaignGraph = ron::from_str(include_str!("../../assets/data/campaign.ron"))
+            .map_err(|e| format!("cannot parse embedded campaign.ron: {e}"))?;
         let data = Self { factions, upgrades, campaign };
         data.validate()?;
         Ok(data)

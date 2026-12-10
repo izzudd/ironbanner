@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+#[cfg(not(target_arch = "wasm32"))]
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -27,24 +28,43 @@ pub struct CampaignSave {
 
 impl CampaignSave {
     /// ~/Library/Application Support/ironbanner/save.json on macOS;
-    /// $HOME/.local/share/ironbanner/save.json elsewhere.
+    /// $HOME/.local/share/ironbanner/save.json elsewhere;
+    /// `"ironbanner_save"` localStorage key on wasm32.
     pub fn default_path() -> PathBuf {
-        let Some(home) = std::env::var_os("HOME") else {
-            return PathBuf::from("ironbanner_save.json");
-        };
-        let home = PathBuf::from(home);
-        #[cfg(target_os = "macos")]
+        #[cfg(target_arch = "wasm32")]
         {
-            home.join("Library/Application Support/ironbanner/save.json")
+            return PathBuf::from("ironbanner_save");
         }
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(target_arch = "wasm32"))]
         {
-            home.join(".local/share/ironbanner/save.json")
+            let Some(home) = std::env::var_os("HOME") else {
+                return PathBuf::from("ironbanner_save.json");
+            };
+            let home = PathBuf::from(home);
+            #[cfg(target_os = "macos")]
+            {
+                home.join("Library/Application Support/ironbanner/save.json")
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                home.join(".local/share/ironbanner/save.json")
+            }
         }
     }
 
-    /// Load; Ok(None) when the file does not exist.
+    /// Load; Ok(None) when the file (or localStorage key) does not exist.
     pub fn load(path: &Path) -> Result<Option<Self>, String> {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let key = path.to_string_lossy();
+            return match crate::data::web_storage::get_item(&key) {
+                Some(text) => serde_json::from_str(&text)
+                    .map(Some)
+                    .map_err(|e| format!("cannot parse {key}: {e}")),
+                None => Ok(None),
+            };
+        }
+        #[cfg(not(target_arch = "wasm32"))]
         match std::fs::read_to_string(path) {
             Ok(text) => serde_json::from_str(&text)
                 .map(Some)
@@ -54,21 +74,31 @@ impl CampaignSave {
         }
     }
 
-    /// Write via tmp file + rename so a crash never corrupts progress.
+    /// Write via tmp file + rename (or localStorage on wasm32) so a crash never corrupts progress.
     pub fn save_atomic(&self, path: &Path) -> Result<(), String> {
-        if let Some(parent) = path.parent() {
-            if !parent.as_os_str().is_empty() {
-                std::fs::create_dir_all(parent)
-                    .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
-            }
+        #[cfg(target_arch = "wasm32")]
+        {
+            let json = serde_json::to_string_pretty(self)
+                .map_err(|e| format!("cannot serialize save: {e}"))?;
+            let key = path.to_string_lossy();
+            return crate::data::web_storage::set_item(&key, &json);
         }
-        let json = serde_json::to_string_pretty(self)
-            .map_err(|e| format!("cannot serialize save: {e}"))?;
-        let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, json)
-            .map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
-        std::fs::rename(&tmp, path)
-            .map_err(|e| format!("cannot rename {} -> {}: {e}", tmp.display(), path.display()))
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            if let Some(parent) = path.parent() {
+                if !parent.as_os_str().is_empty() {
+                    std::fs::create_dir_all(parent)
+                        .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+                }
+            }
+            let json = serde_json::to_string_pretty(self)
+                .map_err(|e| format!("cannot serialize save: {e}"))?;
+            let tmp = path.with_extension("json.tmp");
+            std::fs::write(&tmp, json)
+                .map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
+            std::fs::rename(&tmp, path)
+                .map_err(|e| format!("cannot rename {} -> {}: {e}", tmp.display(), path.display()))
+        }
     }
 
     /// Create a fresh campaign starting at the chosen faction's tier-1 borderland.

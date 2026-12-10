@@ -256,9 +256,12 @@ pub fn draw_main_menu(assets: &AssetStore, has_save: bool, mouse: Vec2) -> MenuA
     if ui_button(Rect::new(bx, y, bw, bh), "SETTINGS", mouse, true, false) {
         return MenuAction::Settings;
     }
-    y += gap;
-    if ui_button(Rect::new(bx, y, bw, bh), "QUIT", mouse, true, false) {
-        return MenuAction::Quit;
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        y += gap;
+        if ui_button(Rect::new(bx, y, bw, bh), "QUIT", mouse, true, false) {
+            return MenuAction::Quit;
+        }
     }
 
     parchment_box(160.0, 646.0, 960.0, 44.0);

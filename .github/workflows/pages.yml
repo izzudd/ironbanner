@@ -1,0 +1,58 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain with wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build WASM release binary
+        run: cargo build --release --target wasm32-unknown-unknown
+
+      - name: Assemble Pages dist bundle
+        run: |
+          rm -rf dist
+          mkdir -p dist/assets/sprites/units
+          cp web/index.html web/mq_js_bundle.js web/storage_plugin.js dist/
+          cp target/wasm32-unknown-unknown/release/ironbanner.wasm dist/ironbanner.wasm
+          cp -R assets/audio assets/backgrounds assets/maps assets/ui dist/assets/
+          cp assets/sprites/units/*_anim.png dist/assets/sprites/units/
+          touch dist/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

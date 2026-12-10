@@ -1,3 +1,4 @@
+#[cfg(not(target_arch = "wasm32"))]
 use std::path::Path;
 
 use ironbanner::app::App;
@@ -21,12 +22,16 @@ fn window_conf() -> Conf {
 
 #[macroquad::main(window_conf)]
 async fn main() {
+    #[cfg(target_arch = "wasm32")]
+    let data = GameData::load_embedded().expect("embedded RON data must load and validate");
+    #[cfg(not(target_arch = "wasm32"))]
     let data = GameData::load_from_dir(Path::new("assets/data"))
         .expect("assets/data/*.ron must load and validate");
-    let assets = AssetStore::load().await;
+
     ironbanner::render::text::init_fonts();
-    let audio = AudioSystem::load().await;
     let mut camera = GameCamera::new();
+    let assets = AssetStore::load_with_loading_screen(&mut camera).await;
+    let audio = AudioSystem::load().await;
     let mut app = App::new(data, assets, audio);
 
     loop {

@@ -30,9 +30,18 @@ A native Rust + `macroquad` lane-strategy reimagining of the classic Flash game 
   - **P1**: `W/S`, `A/D`, `Space`, `Q`, `Tab`
   - **P2**: `Up/Down`, `Left/Right`, `Enter` / `Right Shift`, `/` / `Right Ctrl`
 
-## Quick Start
+## Play in Browser
+Play live on GitHub Pages: **https://izzudd.github.io/ironbanner/**
+
+## Quick Start (Native)
 ```sh
 cargo run --release
+```
+
+Build for WebAssembly:
+```sh
+rustup target add wasm32-unknown-unknown
+cargo build --release --target wasm32-unknown-unknown
 ```
 
 Run the test suite:

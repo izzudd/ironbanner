@@ -50,30 +50,64 @@ impl AssetStore {
     /// Try to load every known PNG under `assets/`; missing files are simply
     /// absent from the map — callers fall back to procedural ink rendering.
     pub async fn load() -> Self {
+        Self::load_internal(None).await
+    }
+
+    /// Load assets while painting a parchment progress bar on screen (ideal for web).
+    pub async fn load_with_loading_screen(camera: &mut crate::render::GameCamera) -> Self {
+        Self::load_internal(Some(camera)).await
+    }
+
+    async fn load_internal(mut camera: Option<&mut crate::render::GameCamera>) -> Self {
         let mut textures = HashMap::new();
-        for (key, path) in ASSET_FILES {
-            let Ok(bytes) = load_file(path).await else {
-                continue;
-            };
-            let texture = Texture2D::from_file_with_format(&bytes, Some(ImageFormat::Png));
-            texture.set_filter(FilterMode::Linear);
-            textures.insert((*key).to_owned(), texture);
+        let active_files: Vec<(&str, &str)> = ASSET_FILES
+            .iter()
+            .copied()
+            .filter(|(k, _)| !(cfg!(target_arch = "wasm32") && k.starts_with("units:")))
+            .collect();
+        let total = active_files.len() + FACTION_IDS.len() * 6;
+        let mut done = 0usize;
+
+        if let Some(cam) = camera.as_deref_mut() {
+            draw_loading_frame(cam, done, total);
+            next_frame().await;
+        }
+
+        for (key, path) in active_files {
+            if let Ok(bytes) = load_file(path).await {
+                let texture = Texture2D::from_file_with_format(&bytes, Some(ImageFormat::Png));
+                texture.set_filter(FilterMode::Linear);
+                textures.insert(key.to_owned(), texture);
+            }
+            done += 1;
+            if let Some(cam) = camera.as_deref_mut() {
+                draw_loading_frame(cam, done, total);
+                next_frame().await;
+            }
         }
         let mut unit_sprites = HashMap::new();
         let mut unit_anims = HashMap::new();
         for &fac in FACTION_IDS {
             for slot in 0..6 {
-                let path = format!("assets/sprites/units/{fac}_{slot}.png");
-                if let Ok(bytes) = load_file(&path).await {
-                    let texture = Texture2D::from_file_with_format(&bytes, Some(ImageFormat::Png));
-                    texture.set_filter(FilterMode::Linear);
-                    unit_sprites.insert((fac.to_owned(), slot), texture);
-                }
                 let anim_path = format!("assets/sprites/units/{fac}_{slot}_anim.png");
                 if let Ok(bytes) = load_file(&anim_path).await {
                     let texture = Texture2D::from_file_with_format(&bytes, Some(ImageFormat::Png));
                     texture.set_filter(FilterMode::Linear);
                     unit_anims.insert((fac.to_owned(), slot), texture);
+                } else {
+                    let path = format!("assets/sprites/units/{fac}_{slot}.png");
+                    if let Ok(bytes) = load_file(&path).await {
+                        let texture = Texture2D::from_file_with_format(&bytes, Some(ImageFormat::Png));
+                        texture.set_filter(FilterMode::Linear);
+                        unit_sprites.insert((fac.to_owned(), slot), texture);
+                    }
+                }
+                done += 1;
+                if let Some(cam) = camera.as_deref_mut() {
+                    if done % 3 == 0 || done == total {
+                        draw_loading_frame(cam, done, total);
+                        next_frame().await;
+                    }
                 }
             }
         }
@@ -112,6 +146,45 @@ impl AssetStore {
     pub fn has_unit_art(&self, faction_id: &str, slot: usize) -> bool {
         self.unit_anim(faction_id, slot).is_some() || self.unit_sprite(faction_id, slot).is_some()
     }
+}
+
+fn draw_loading_frame(camera: &mut crate::render::GameCamera, done: usize, total: usize) {
+    use crate::render::text::{draw_text_bold, draw_text_crisp, measure_text_bold, measure_text_crisp};
+
+    camera.update();
+    camera.begin();
+    clear_background(Color::new(0.08, 0.06, 0.05, 1.0));
+
+    let bw = 640.0;
+    let bh = 210.0;
+    let bx = (VIEW_W - bw) * 0.5;
+    let by = (VIEW_H - bh) * 0.5;
+    draw_rectangle(bx + 4.0, by + 5.0, bw, bh, Color::new(SEPIA.r, SEPIA.g, SEPIA.b, 0.35));
+    draw_rectangle(bx, by, bw, bh, Color::new(VELLUM.r, VELLUM.g, VELLUM.b, 0.96));
+    draw_rectangle_lines(bx, by, bw, bh, 2.0, SEPIA);
+    draw_rectangle_lines(bx + 4.0, by + 4.0, bw - 8.0, bh - 8.0, 1.0, GOLD);
+
+    let title = "IRONBANNER: CALL TO WAR";
+    let tw = measure_text_bold(title, 30.0).width;
+    draw_text_bold(title, VIEW_W * 0.5 - tw * 0.5, by + 64.0, 30.0, CRIMSON);
+
+    let frac = if total > 0 {
+        (done as f32 / total as f32).clamp(0.0, 1.0)
+    } else {
+        1.0
+    };
+    let bar_w = 500.0;
+    let bar_h = 22.0;
+    let bar_x = (VIEW_W - bar_w) * 0.5;
+    let bar_y = by + 104.0;
+    draw_rectangle(bar_x, bar_y, bar_w, bar_h, Color::new(0.82, 0.76, 0.65, 1.0));
+    draw_rectangle(bar_x + 2.0, bar_y + 2.0, (bar_w - 4.0) * frac, bar_h - 4.0, CRIMSON);
+    draw_rectangle_lines(bar_x, bar_y, bar_w, bar_h, 2.0, SEPIA);
+
+    let msg = format!("Muster of Arms... {done} / {total}");
+    let mw = measure_text_crisp(&msg, 18.0).width;
+    draw_text_crisp(&msg, VIEW_W * 0.5 - mw * 0.5, by + 162.0, 18.0, SEPIA);
+    camera.end();
 }
 
 /// Target logical sprite height for each unit archetype.

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IRONBANNER: Call to War</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #15110E;
+        }
+        #glcanvas {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            outline: none;
+            background: #15110E;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="glcanvas" tabindex="1"></canvas>
+    <script src="mq_js_bundle.js"></script>
+    <script src="storage_plugin.js"></script>
+    <script>
+        const canvas = document.getElementById("glcanvas");
+        window.addEventListener("load", () => canvas.focus());
+        canvas.addEventListener("pointerdown", () => canvas.focus());
+        window.addEventListener("keydown", (e) => {
+            if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        load("ironbanner.wasm");
+    </script>
+</body>
+</html>

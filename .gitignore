@@ -1,4 +1,5 @@
 /target
+/dist
 .DS_Store
 save.json
 save.json.tmp
