@@ -26,18 +26,21 @@
 </head>
 <body>
     <canvas id="glcanvas" tabindex="1"></canvas>
-    <script src="mq_js_bundle.js"></script>
+    <script src="gl.js"></script>
+    <script src="audio.js"></script>
     <script src="storage_plugin.js"></script>
     <script>
-        const canvas = document.getElementById("glcanvas");
-        window.addEventListener("load", () => canvas.focus());
-        canvas.addEventListener("pointerdown", () => canvas.focus());
-        window.addEventListener("keydown", (e) => {
-            if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) {
-                e.preventDefault();
-            }
-        }, { passive: false });
-        load("ironbanner.wasm");
+        (function () {
+            const el = document.getElementById("glcanvas");
+            window.addEventListener("load", () => el.focus());
+            el.addEventListener("pointerdown", () => el.focus());
+            window.addEventListener("keydown", (e) => {
+                if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+            load("ironbanner.wasm");
+        })();
     </script>
 </body>
 </html>

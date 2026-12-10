@@ -39,7 +39,7 @@ jobs:
         run: |
           rm -rf dist
           mkdir -p dist/assets/sprites/units
-          cp web/index.html web/mq_js_bundle.js web/storage_plugin.js dist/
+          cp web/index.html web/gl.js web/audio.js web/storage_plugin.js dist/
           cp target/wasm32-unknown-unknown/release/ironbanner.wasm dist/ironbanner.wasm
           cp -R assets/audio assets/backgrounds assets/maps assets/ui dist/assets/
           cp assets/sprites/units/*_anim.png dist/assets/sprites/units/
