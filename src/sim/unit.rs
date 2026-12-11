@@ -163,3 +163,42 @@ pub fn accumulate_effects(
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::data::GameData;
+    use std::path::Path;
+
+    #[test]
+    fn test_accumulate_effects_lv10_and_clamping() {
+        let data = GameData::load_from_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/data"))
+            .expect("RON data must load");
+
+        let mut lv10 = BTreeMap::new();
+        let mut lv15 = BTreeMap::new();
+        for u in &data.upgrades {
+            lv10.insert(u.id.clone(), 10);
+            lv15.insert(u.id.clone(), 15);
+        }
+
+        let effects = accumulate_effects(&data.upgrades, &lv10);
+        let approx = |actual: f32, expected: f32| {
+            assert!(
+                (actual - expected).abs() < 1e-4,
+                "expected {expected}, got {actual}"
+            );
+        };
+
+        approx(effects["attack_mult"], 1.12_f32.powi(10));
+        approx(effects["hp_mult"], 1.15_f32.powi(10));
+        approx(effects["armor_add"], 5.0);
+        approx(effects["speed_mult"], 1.08_f32.powi(10));
+        assert!(effects["cooldown_mult"] > 0.0);
+        approx(effects["cooldown_mult"], 0.91_f32.powi(10));
+        approx(effects["charge_gain_mult"], 1.18_f32.powi(10));
+
+        let clamped = accumulate_effects(&data.upgrades, &lv15);
+        assert_eq!(effects, clamped);
+    }
+}

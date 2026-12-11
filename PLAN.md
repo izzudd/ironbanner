@@ -29,7 +29,7 @@ warlords.rs/
 │   ├── data/
 │   │   ├── factions.ron          # 6 factions × 6 units (stats, roles, unlock costs)
 │   │   ├── campaign.ron          # 18 territories, map coordinates, adjacency graph, enemy presets
-│   │   └── upgrades.ron          # 5 global upgrades × 5 levels
+│   │   └── upgrades.ron          # 5 global upgrades × 10 levels (campaign AI capped at Lv 4)
 │   ├── ui/
 │   │   └── title_banner.png      # Illuminated woodcut title backdrop
 │   ├── maps/

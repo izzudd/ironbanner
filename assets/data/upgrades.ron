@@ -1,5 +1,5 @@
 // IRONBANNER — War Camp upgrades (SPEC §5.2).
-// Five upgrades, five levels each. Costs: 250, 500, 900, 1400, 2100 Gold.
+// Five upgrades, ten levels each. Costs: 250, 500, 900, 1400, 2100, 3000, 4100, 5400, 6900, 8600 Gold.
 // `effects` repeats the per-level multiplier: the engine applies it once per
 // purchased level, so a level-3 Weapon Mastery yields 1.12 * 1.12 * 1.12.
 [
@@ -13,6 +13,11 @@
             (cost_gold: 900, effects: {"attack_mult": 1.12}),
             (cost_gold: 1400, effects: {"attack_mult": 1.12}),
             (cost_gold: 2100, effects: {"attack_mult": 1.12}),
+            (cost_gold: 3000, effects: {"attack_mult": 1.12}),
+            (cost_gold: 4100, effects: {"attack_mult": 1.12}),
+            (cost_gold: 5400, effects: {"attack_mult": 1.12}),
+            (cost_gold: 6900, effects: {"attack_mult": 1.12}),
+            (cost_gold: 8600, effects: {"attack_mult": 1.12}),
         ],
     ),
     (
@@ -25,6 +30,11 @@
             (cost_gold: 900, effects: {"hp_mult": 1.15, "armor_add": 0.5}),
             (cost_gold: 1400, effects: {"hp_mult": 1.15, "armor_add": 0.5}),
             (cost_gold: 2100, effects: {"hp_mult": 1.15, "armor_add": 0.5}),
+            (cost_gold: 3000, effects: {"hp_mult": 1.15, "armor_add": 0.5}),
+            (cost_gold: 4100, effects: {"hp_mult": 1.15, "armor_add": 0.5}),
+            (cost_gold: 5400, effects: {"hp_mult": 1.15, "armor_add": 0.5}),
+            (cost_gold: 6900, effects: {"hp_mult": 1.15, "armor_add": 0.5}),
+            (cost_gold: 8600, effects: {"hp_mult": 1.15, "armor_add": 0.5}),
         ],
     ),
     (
@@ -37,6 +47,11 @@
             (cost_gold: 900, effects: {"speed_mult": 1.08}),
             (cost_gold: 1400, effects: {"speed_mult": 1.08}),
             (cost_gold: 2100, effects: {"speed_mult": 1.08}),
+            (cost_gold: 3000, effects: {"speed_mult": 1.08}),
+            (cost_gold: 4100, effects: {"speed_mult": 1.08}),
+            (cost_gold: 5400, effects: {"speed_mult": 1.08}),
+            (cost_gold: 6900, effects: {"speed_mult": 1.08}),
+            (cost_gold: 8600, effects: {"speed_mult": 1.08}),
         ],
     ),
     (
@@ -49,6 +64,11 @@
             (cost_gold: 900, effects: {"cooldown_mult": 0.91}),
             (cost_gold: 1400, effects: {"cooldown_mult": 0.91}),
             (cost_gold: 2100, effects: {"cooldown_mult": 0.91}),
+            (cost_gold: 3000, effects: {"cooldown_mult": 0.91}),
+            (cost_gold: 4100, effects: {"cooldown_mult": 0.91}),
+            (cost_gold: 5400, effects: {"cooldown_mult": 0.91}),
+            (cost_gold: 6900, effects: {"cooldown_mult": 0.91}),
+            (cost_gold: 8600, effects: {"cooldown_mult": 0.91}),
         ],
     ),
     (
@@ -61,6 +81,11 @@
             (cost_gold: 900, effects: {"charge_gain_mult": 1.18}),
             (cost_gold: 1400, effects: {"charge_gain_mult": 1.18}),
             (cost_gold: 2100, effects: {"charge_gain_mult": 1.18}),
+            (cost_gold: 3000, effects: {"charge_gain_mult": 1.18}),
+            (cost_gold: 4100, effects: {"charge_gain_mult": 1.18}),
+            (cost_gold: 5400, effects: {"charge_gain_mult": 1.18}),
+            (cost_gold: 6900, effects: {"charge_gain_mult": 1.18}),
+            (cost_gold: 8600, effects: {"charge_gain_mult": 1.18}),
         ],
     ),
 ]

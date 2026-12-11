@@ -3,7 +3,10 @@
 
 use macroquad::prelude::*;
 
-use crate::data::{CampaignSave, FactionDef, GameData, GameSettings, ScreenShakeMode, TerritoryDef, UnitDef, UnitRole};
+use crate::data::{
+    CampaignSave, FactionDef, GameData, GameSettings, ScreenShakeMode, TerritoryDef, UnitDef,
+    UnitRole, MAX_UPGRADE_LEVEL,
+};
 use crate::sim::{AiDifficulty, BattleOutcome, UnitAnimState, VIEW_H, VIEW_W};
 
 use super::assets::{draw_unit_sprite_or_fallback, AssetStore};
@@ -366,10 +369,11 @@ impl SkirmishScreen {
             }
         }
 
-        let tier_label = format!("Level {} / 5", self.setup.upgrade_tier);
+        let max_lvl = data.upgrades.first().map(|u| u.levels.len()).unwrap_or(MAX_UPGRADE_LEVEL);
+        let tier_label = format!("Level {} / {}", self.setup.upgrade_tier, max_lvl);
         let dt = cycle_row(sx, 348.0, sw, "Upgrade Tier:", &tier_label, mouse);
         if dt != 0 {
-            self.setup.upgrade_tier = wrap_index(6, self.setup.upgrade_tier as usize, dt) as u8;
+            self.setup.upgrade_tier = wrap_index(max_lvl + 1, self.setup.upgrade_tier as usize, dt) as u8;
         }
 
         // Right-hand live army preview parade
@@ -743,17 +747,19 @@ impl WarCampScreen {
         }
 
         // Right: 5 Global Upgrades
-        draw_text_crisp("ARMY UPGRADES (Levels 1-5)", 656.0, 110.0, 20.0, SEPIA);
+        draw_text_crisp("ARMY UPGRADES (Levels 1-10)", 656.0, 110.0, 20.0, SEPIA);
         for (i, upg) in data.upgrades.iter().enumerate() {
             let ry = 128.0 + i as f32 * 96.0;
             parchment_box(656.0, ry, 560.0, 84.0);
             let lvl = save.upgrade_level(&upg.id);
-            draw_text_crisp(&format!("{} (Lv {}/5)", upg.name, lvl), 674.0, ry + 28.0, 19.0, SEPIA);
+            let max_lvl = upg.levels.len();
+            draw_text_crisp(&format!("{} (Lv {}/{})", upg.name, lvl, max_lvl), 674.0, ry + 28.0, 19.0, SEPIA);
             draw_text_crisp(&upg.description, 674.0, ry + 50.0, 14.0, ink(0.82));
 
             // Level pips
-            for p in 0..5 {
-                let px = 678.0 + p as f32 * 22.0;
+            for p in 0..max_lvl {
+                let group_gap = if p >= 5 { 6.0 } else { 0.0 };
+                let px = 678.0 + p as f32 * 22.0 + group_gap;
                 draw_rectangle(px, ry + 60.0, 16.0, 10.0, if (p as u8) < lvl { GOLD } else { ink(0.2) });
             }
 

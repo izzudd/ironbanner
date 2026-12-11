@@ -159,7 +159,7 @@ pub struct BattleConfig {
     pub right_faction: FactionDef,
     pub left_unlocked: [bool; 6],
     pub right_unlocked: [bool; 6],
-    /// upgrade id -> level (0..=5), per side.
+    /// upgrade id -> level (0..=10), per side.
     pub left_upgrades: BTreeMap<String, u8>,
     pub right_upgrades: BTreeMap<String, u8>,
     pub upgrades: Vec<UpgradeDef>,

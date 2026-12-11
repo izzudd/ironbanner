@@ -23,12 +23,15 @@ pub struct UpgradeLevel {
     pub effects: BTreeMap<String, f32>,
 }
 
+/// Maximum upgrade level purchasable by the player (War Camp & Skirmish).
+pub const MAX_UPGRADE_LEVEL: usize = 10;
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct UpgradeDef {
     pub id: String,
     pub name: String,
     pub description: String,
-    /// Exactly 5 entries, index 0 = level 1.
+    /// Exactly 10 entries, index 0 = level 1.
     pub levels: Vec<UpgradeLevel>,
 }
 
@@ -111,8 +114,11 @@ impl GameData {
             return Err(format!("expected 5 upgrades, got {}", self.upgrades.len()));
         }
         for u in &self.upgrades {
-            if u.levels.len() != 5 {
-                return Err(format!("upgrade {} must have exactly 5 levels", u.id));
+            if u.levels.len() != MAX_UPGRADE_LEVEL {
+                return Err(format!(
+                    "upgrade {} must have exactly {} levels",
+                    u.id, MAX_UPGRADE_LEVEL
+                ));
             }
             for lv in &u.levels {
                 if lv.cost_gold == 0 {
@@ -163,6 +169,19 @@ mod tests {
         assert_eq!(data.factions.len(), 6);
         assert_eq!(data.factions.iter().map(|f| f.units.len()).sum::<usize>(), 36);
         assert_eq!(data.upgrades.len(), 5);
+        for u in &data.upgrades {
+            assert_eq!(u.levels.len(), MAX_UPGRADE_LEVEL);
+        }
         assert_eq!(data.campaign.territories.len(), 18);
+        assert!(data.campaign.territories.iter().all(|t| t.upgrade_level <= 4));
+        assert_eq!(
+            data.campaign
+                .territories
+                .iter()
+                .map(|t| t.upgrade_level)
+                .max(),
+            Some(4)
+        );
+        GameData::load_embedded().expect("embedded RON data must load and validate");
     }
 }

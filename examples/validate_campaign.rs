@@ -10,10 +10,11 @@
 use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 
-use ironbanner::data::{CampaignGraph, UpgradeDef};
+use ironbanner::data::{CampaignGraph, UpgradeDef, MAX_UPGRADE_LEVEL};
 
-/// Gold cost of upgrade levels 1..=5 (SPEC §5.2).
-const COST_CURVE: [u32; 5] = [250, 500, 900, 1400, 2100];
+/// Gold cost of upgrade levels 1..=10 (SPEC §5.2).
+const COST_CURVE: [u32; MAX_UPGRADE_LEVEL] =
+    [250, 500, 900, 1400, 2100, 3000, 4100, 5400, 6900, 8600];
 
 /// Logical world-map viewport, in pixels.
 const MAP_W: f32 = 1280.0;
@@ -42,8 +43,13 @@ fn validate_upgrades(upgrades: &[UpgradeDef]) -> Result<(), String> {
         if !seen.insert(up.id.as_str()) {
             return Err(format!("duplicate upgrade id {}", up.id));
         }
-        if up.levels.len() != 5 {
-            return Err(format!("upgrade {} must have 5 levels, got {}", up.id, up.levels.len()));
+        if up.levels.len() != MAX_UPGRADE_LEVEL {
+            return Err(format!(
+                "upgrade {} must have {} levels, got {}",
+                up.id,
+                MAX_UPGRADE_LEVEL,
+                up.levels.len()
+            ));
         }
         for (i, level) in up.levels.iter().enumerate() {
             if level.cost_gold != COST_CURVE[i] {
@@ -136,8 +142,8 @@ fn validate_campaign(graph: &CampaignGraph) -> Result<(), String> {
         if t.garrison_slots.windows(2).any(|w| w[0] >= w[1]) {
             return Err(format!("territory {} garrison slots must be strictly ascending", t.id));
         }
-        if t.upgrade_level > 5 {
-            return Err(format!("territory {} upgrade_level {} exceeds 5", t.id, t.upgrade_level));
+        if t.upgrade_level > 4 {
+            return Err(format!("territory {} upgrade_level {} exceeds 4", t.id, t.upgrade_level));
         }
         let expected_upgrade = (t.tier - 1) * 2;
         if t.upgrade_level != expected_upgrade {

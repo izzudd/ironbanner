@@ -200,11 +200,11 @@ The continent is a connected graph of **18 territories** (3 per faction):
 - **The Caldera** (*Obsidian Gate*): `Ashfall Wastes`, `Brimstone Rift`, `Cinder Throne`
 
 - **Adjacency**: Players can attack any enemy territory connected by a road to a territory they already control.
-- **Territory Difficulty**: Borderland territories (`Tier 1–2` enemy units, Upgrade Lv 0–1), Heartlands (`Tier 1–4`, Upgrade Lv 2–3), Citadels (`Tier 1–6`, Upgrade Lv 4–5).
+- **Territory Difficulty**: Borderland territories (`Tier 1–2` enemy units, Upgrade Lv 0), Heartlands (`Tier 1–4`, Upgrade Lv 2), Citadels (`Tier 1–6`, Upgrade Lv 4; campaign AI capped at Lv 4).
 - **Victory**: Capturing all 18 territories completes the campaign with a Victory Chronicle screen (total battles, gold earned, units slain, elapsed time).
 
 ### 5.2 War Camp Upgrades (Between Battles)
-Every upgrade has **5 levels** (costs: `250`, `500`, `900`, `1400`, `2100` Gold):
+Every upgrade has **10 levels** (costs: `250`, `500`, `900`, `1400`, `2100`, `3000`, `4100`, `5400`, `6900`, `8600` Gold):
 1. **Weapon Mastery**: `+12%` attack damage per level (all units).
 2. **Ironclad Armor**: `+15%` max HP and `+0.5` armor rating per level.
 3. **Forced March**: `+8%` movement speed per level.

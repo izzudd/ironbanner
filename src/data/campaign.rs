@@ -19,7 +19,7 @@ pub struct TerritoryDef {
     pub tier: u8,
     /// Enemy garrison: unit slots the defender may deploy (subset of 1..=6).
     pub garrison_slots: Vec<usize>,
-    /// Enemy War Camp upgrade level (0..=5) applied to all five upgrades.
+    /// Enemy War Camp upgrade level (0..=4) applied to all five upgrades.
     pub upgrade_level: u8,
 }
 

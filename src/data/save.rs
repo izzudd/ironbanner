@@ -16,7 +16,7 @@ pub struct CampaignSave {
     pub owned: Vec<String>,
     /// Unlocked unit slots, 1-based (starts [1, 2]).
     pub unlocked_slots: Vec<usize>,
-    /// upgrade id -> level 0..=5.
+    /// upgrade id -> level 0..=10.
     pub upgrades: BTreeMap<String, u8>,
     pub battles_fought: u32,
     pub battles_won: u32,
